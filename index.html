@@ -4,501 +4,193 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1240e0">
+<title>Schach-Coach</title>
+<meta name="claude:search" content="A personal chess improvement app for Chess.com games. It imports your games, runs Stockfish in the browser to find your blunders, and lets you re-solve your own mistakes on a drag-and-drop board with spaced repetition. It also has an opening explorer of your own games and an opening trainer with a small repertoire library. Similar to a game review, puzzle trainer and opening trainer.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<title>Schach-Coach</title>
-<meta name="claude:search" content="A personal chess improvement app for Chess.com games. You import your games as PGN and it shows win rates by opening, how games are lost, rating trend, time-of-day and tilt patterns. Stockfish runs in the browser to find blunders by game phase and time pressure, and a training board lets you re-solve your own mistakes. Similar to a game review or chess insights dashboard.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="board.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#eef1f8);--mut:light-dark(#566078,#9aa3b8);--zone:light-dark(#eef2ff,#131a2e);--line:light-dark(#d4dbee,#28324d);--co:#1240e0;--co2:light-dark(#1240e0,#8aa5ff);--bad:#e0312b;--good:light-dark(#0a7d4f,#3ccf8e);--sqL:#e4e9f4;--sqD:#7d90ba}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#eef1f8);--mut:light-dark(#566078,#9aa3b8);--zone:light-dark(#eef2ff,#131a2e);--line:light-dark(#d4dbee,#28324d);--co:#1240e0;--co2:light-dark(#1240e0,#8aa5ff);--bad:#e0312b;--good:light-dark(#0a7d4f,#3ccf8e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
-h2{font-size:clamp(26px,4vw,34px);margin-bottom:16px}h3{font-size:19px;margin-bottom:6px}
-section{padding:32px 16px}.w{max-width:1240px;margin:0 auto}.z{background:var(--zone)}
-button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button.p{background:var(--co);color:#fff;border-color:var(--co)}button[hidden]{display:none}
+h2{font-size:clamp(24px,4vw,32px);margin-bottom:14px}h3{font-size:19px;margin-bottom:6px}
+section{padding:28px 16px}.w{max-width:1240px;margin:0 auto}.z{background:var(--zone)}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p{background:var(--co);color:#fff;border-color:var(--co)}button[hidden]{display:none}button:disabled{opacity:.45;cursor:default}
 input,select,textarea{font:16px Inter,sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 :focus-visible{outline:3px solid var(--co2);outline-offset:2px}a{color:var(--co2)}
-.mut{color:var(--mut)}.sm{font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mut{color:var(--mut)}.sm{font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}[hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 
 <style>
-header{background:var(--co);color:#fff;padding:18px 16px}
-header .w{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
-header h1{font-size:clamp(32px,6vw,46px)}header p{margin:4px 0 0;opacity:.85;font-size:15px}
-#uf{display:flex;gap:8px;flex-wrap:wrap}#uf input{border:0;width:13em}#uf button{background:#fff;color:#1240e0;border:0}
+header{background:var(--co);color:#fff;padding:16px}
+header .w{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(30px,6vw,44px)}header p{margin:2px 0 0;opacity:.85;font-size:15px}
+#uf{display:flex;gap:8px;flex-wrap:wrap}#uf input{border:0;width:12em}#uf button{background:#fff;color:#1240e0;border:0}
+#bar{padding:10px 16px}#msg{font-weight:600;margin:0}#cloud{margin-top:6px}#cloud:empty{display:none}
+#tabs{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line);padding:0 8px}
+#tabs .w{display:flex;gap:2px;overflow-x:auto}#tabs button{border:0;border-radius:0;background:none;border-bottom:3px solid transparent;flex:none;padding:0 8px;font-size:15px}
+#tabs button[aria-current=page]{border-bottom-color:var(--co);color:var(--co2)}
+#flt{padding:14px 16px 0}#tcs{display:flex;flex-wrap:wrap;gap:8px}#tcs button{border-radius:999px}#tcs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#tcs span{opacity:.6;font-weight:400}
 </style>
 <header><div class="w">
-<div><h1>Schach-Coach</h1><p>Deine Chess.com-Partien, deine Fehler, dein Training</p></div>
+<div><h1>Schach-Coach</h1><p>Deine Partien, deine Fehler, deine Eröffnungen</p></div>
 <form id="uf"><input id="user" placeholder="Chess.com-Name" aria-label="Chess.com-Benutzername" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="sync">Aktualisieren</button></form>
 </div></header>
+<div id="bar" class="z"><div class="w"><p id="msg">Gib oben deinen Chess.com-Namen ein und tippe auf Aktualisieren.</p><div id="cloud" class="row"></div></div></div>
+<nav id="tabs" aria-label="Bereiche"><div class="w">
+<button data-t="uebersicht">Übersicht</button><button data-t="training">Training</button><button data-t="eroeffnungen">Eröffnungen</button><button data-t="partien">Partien</button>
+</div></nav>
+<div id="flt"><div class="w row"><div id="tcs" role="tablist" aria-label="Zeitkontrolle"></div><select id="per" aria-label="Zeitraum"><option value="all">Gesamte Zeit</option><option value="365">Letzte 12 Monate</option><option value="90">Letzte 90 Tage</option><option value="30">Letzte 30 Tage</option></select></div></div>
 
 <style>
-#imp{padding-block:18px}#msg{font-weight:600;margin:0 0 6px}#cloud{margin:0 0 6px}#cloud:empty{display:none}
-summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--co2)}
-.ig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin-top:8px}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}.card p{margin:4px 0 10px}
-#links a{display:inline-flex;align-items:center;min-height:44px;margin-right:14px;font-weight:600}
-textarea{width:100%;min-height:96px;margin-bottom:8px}#file{width:100%}
-</style>
-<section id="imp" class="z"><div class="w">
-<p id="msg">Gib oben deinen Chess.com-Namen ein und tippe auf Aktualisieren.</p>
-<div id="cloud" class="row"></div>
-<details id="impd"><summary>Partien importieren</summary>
-<div class="ig">
-<div class="card"><h3>1 · PGN-Datei holen</h3><p class="sm mut">Der Link lädt alle Partien eines Monats als Datei herunter.</p><div id="links"></div><div class="row"><input type="month" id="mon" aria-label="Monat wählen"><a id="monl" href="#">Gewählten Monat holen</a></div></div>
-<div class="card"><h3>2 · Datei laden</h3><p class="sm mut">Mehrere Dateien auf einmal gehen. Doppelte Partien werden übersprungen, Analysen bleiben erhalten.</p><input type="file" id="file" accept=".pgn,.txt,application/x-chess-pgn,text/plain" multiple></div>
-<div class="card"><h3>… oder Text einfügen</h3><textarea id="paste" placeholder="[Event &quot;Live Chess&quot;] …" aria-label="PGN-Text"></textarea><button id="pbtn">Einlesen</button></div>
-</div></details>
-</div></section>
-
-<style>
-#flt{padding-block:22px 6px}
-#tcs{display:flex;flex-wrap:wrap;gap:8px}#tcs button{border-radius:999px}#tcs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#tcs span{opacity:.6;font-weight:400}
-.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:22px;margin-top:22px}
-.kpi b{display:block;font:700 clamp(30px,5vw,44px)/1.1 "Space Grotesk",sans-serif}
-</style>
-<section id="flt"><div class="w">
-<div class="row"><div id="tcs" role="tablist" aria-label="Zeitkontrolle"></div><select id="per" aria-label="Zeitraum"><option value="all">Gesamte Zeit</option><option value="365">Letzte 12 Monate</option><option value="90">Letzte 90 Tage</option><option value="30">Letzte 30 Tage</option></select></div>
-<div id="kpi" class="kpi"></div>
-</div></section>
-
-<style>
-.two{display:grid;grid-template-columns:minmax(0,1fr);gap:34px}
-@media(min-width:900px){.two{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
-.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,480px);aspect-ratio:1;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px #0b0d1433;margin-bottom:12px}
-.sq{position:relative;border:0;border-radius:0;padding:0;min-height:0;display:grid;place-items:center;font-size:clamp(26px,8.6vw,46px);line-height:1;color:inherit}
-.l{background:var(--sqL)}.d{background:var(--sqD)}
-.sq.bad{box-shadow:inset 0 0 0 999px #e0312b88}.sq.good{box-shadow:inset 0 0 0 999px #12a86699}.sq.sel{box-shadow:inset 0 0 0 4px #1240e0}
-.pc{font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans","Apple Symbols",sans-serif;pointer-events:none}
-.pw{color:#fff;text-shadow:1px 1px 0 #111,-1px -1px 0 #111,1px -1px 0 #111,-1px 1px 0 #111,0 2px 3px #0006}.pb{color:#101218;text-shadow:0 1px 1px #fff6}
-.sq i{position:absolute;font:600 10px Inter,sans-serif;font-style:normal;color:#0b0d14aa;pointer-events:none}.sq .cr{left:3px;top:2px}.sq .cf{right:3px;bottom:1px}
-#tq{font-weight:600;margin:0 0 10px}#tres{min-height:3.2em;margin:0 0 10px}#tres.ok{color:var(--good);font-weight:600}#tres.no{color:var(--bad);font-weight:600}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:22px}
+.kpi b{display:block;font:700 clamp(28px,5vw,42px)/1.1 "Space Grotesk",sans-serif}
 .ic{display:grid;grid-template-columns:minmax(0,6.2em) minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line)}
 .ic b{font:700 clamp(26px,4vw,34px)/1 "Space Grotesk",sans-serif;color:var(--bad)}.ic p{margin:4px 0 0;color:var(--mut)}
-</style>
-<section class="z"><div class="w two">
-<div>
-<h2>Fehler-Training</h2>
-<p id="tq">Hier erscheinen deine eigenen Fehler zum Nachüben.</p>
-<div id="board" class="board" aria-label="Schachbrett"></div>
-<p id="tres" aria-live="polite"></p>
-<div class="row"><button id="tsol">Lösung zeigen</button><button id="tnext" class="p">Nächste Stellung</button><span id="tcnt" class="sm mut"></span></div>
-</div>
-<div><h2>Deine Baustellen</h2><div id="ins"></div></div>
-</div></section>
-
-<style>
-.bar{height:10px;background:var(--zone);border-radius:6px;overflow:hidden;margin:14px 0 8px}.bar i{display:block;height:100%;width:0;background:var(--co)}
-</style>
-<section><div class="w">
-<h2>Stockfish-Analyse</h2>
-<p id="ast" class="mut">Stockfish läuft direkt auf deinem Handy und sucht in deinen Partien Fehler und Patzer.</p>
-<div class="row">
-<select id="depth" aria-label="Rechentiefe"><option value="9">Schnell (Tiefe 9)</option><option value="11" selected>Normal (Tiefe 11)</option><option value="13">Genau (Tiefe 13)</option></select>
-<select id="cnt" aria-label="Anzahl Partien"><option value="5">5 Partien</option><option value="10" selected>10 Partien</option><option value="25">25 Partien</option><option value="50">50 Partien</option></select>
-<button id="arun" class="p">Neueste analysieren</button><button id="astop" hidden>Stopp</button>
-</div>
-<div class="bar"><i id="aprog"></i></div><p id="apl" class="sm mut"></p>
-</div></section>
-
-<style>
 .pan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:34px 40px}
 .br{padding:7px 0}.bl{display:flex;justify-content:space-between;gap:10px;font-size:15px}.bl span{overflow-wrap:anywhere}
-.bt{height:12px;background:var(--zone);border-radius:6px;overflow:hidden;margin-top:4px}.bt i{display:block;height:100%}
+.bt{height:12px;background:var(--zone);border-radius:6px;overflow:hidden;margin-top:4px}.z .bt{background:var(--bg)}.bt i{display:block;height:100%}
 .note{margin-top:10px;font-size:14px;color:var(--mut)}
+#elo{width:100%;height:240px;display:block}#elo .ln{fill:none;stroke:var(--co2);stroke-width:2.5}#elo .gl{stroke:var(--line)}#elo text{fill:var(--mut);font:12px Inter,sans-serif}#elo .dot{fill:var(--co2)}#elo .lv{fill:var(--ink);font-weight:600;font-size:13px}
 </style>
-<section class="z"><div class="w pan">
+<div data-v="uebersicht">
+<section><div class="w"><div id="kpi" class="kpi"></div></div></section>
+<section class="z"><div class="w"><h2>Deine Baustellen</h2><div id="ins"></div><div class="row" style="margin-top:14px"><a href="#training">Zum Fehler-Training</a><a href="#eroeffnungen">Zu den Eröffnungen</a></div></div></section>
+<section><div class="w pan">
 <div><h2>Fehler nach Spielphase</h2><div id="phase"></div></div>
 <div><h2>Wie du verlierst</h2><div id="loss"></div></div>
 <div><h2>Eröffnungen mit Weiss</h2><div id="opw"></div></div>
 <div><h2>Eröffnungen mit Schwarz</h2><div id="opb"></div></div>
 </div></section>
-
-<style>
-#elo{width:100%;height:240px;display:block}#elo .ln{fill:none;stroke:var(--co2);stroke-width:2.5}#elo .gl{stroke:var(--line)}#elo text{fill:var(--mut);font:12px Inter,sans-serif}#elo .dot{fill:var(--co2)}#elo .lv{fill:var(--ink);font-weight:600;font-size:13px}
-</style>
-<section><div class="w pan">
+<section class="z"><div class="w pan">
 <div><h2 id="eloh">Elo-Verlauf</h2><svg id="elo" role="img" aria-label="Elo-Verlauf"></svg></div>
 <div><h2>Tageszeit und Tilt</h2><div id="tod"></div></div>
 </div></section>
+</div>
 
 <style>
+.play{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+@media(min-width:900px){.play{grid-template-columns:minmax(0,540px) minmax(0,1fr)}}
+.brd{width:min(100%,540px);aspect-ratio:1;position:relative;border-radius:6px;overflow:hidden;box-shadow:0 8px 26px #0b0d1430}
+.brd>div{width:100%;height:100%}
+.stat{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0 12px}.stat b{font:700 26px/1 "Space Grotesk",sans-serif;display:block}
+#tq{font-weight:600;margin:0 0 10px}#tprompt{margin:0 0 10px;font-weight:500}#tres{min-height:1.6em;margin:10px 0;font-weight:600}#tres.ok{color:var(--good)}#tres.no{color:var(--bad)}
+.lines{display:grid;gap:8px;margin:0 0 12px}.lines div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.lines b{display:block;font-size:14px;color:var(--mut);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.chips button{min-height:38px;padding:0 12px;font-weight:500;font-size:15px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{height:10px;background:var(--bg);border-radius:6px;overflow:hidden;margin:14px 0 8px}.bar i{display:block;height:100%;width:0;background:var(--co)}
+</style>
+<div data-v="training" hidden>
+<section class="z"><div class="w play">
+<div>
+<h2>Fehler-Training</h2>
+<div class="row"><select id="tmode" aria-label="Welche Stellungen"><option value="due">Fällige und neue</option><option value="all">Alle meine Fehler</option><option value="o">Nur Eröffnung</option><option value="m">Nur Mittelspiel</option><option value="e">Nur Endspiel</option></select></div>
+<div class="stat" id="tstat"></div>
+<p id="tprompt"></p>
+<div class="brd"><div id="tb"></div></div>
+<p id="tres" aria-live="polite"></p>
+<div class="row"><button id="tsol">Lösung zeigen</button><button id="tnext" class="p">Nächste Stellung</button><button id="tplay">Gegen Stockfish weiterspielen</button><button id="tback" hidden>Zurück zur Aufgabe</button></div>
+</div>
+<div>
+<p id="tq"></p>
+<div class="chips" id="tview" hidden><button data-tv="pos" aria-pressed="true">Stellung</button><button data-tv="mine">Dein Zug und die Antwort</button><button data-tv="best">Bester Zug</button></div>
+<div class="lines" id="tlines"></div>
+<p class="note">Richtig gelöste Stellungen kommen nach 1, 3, 7, 16 und 35 Tagen wieder. Falsche kommen noch heute nochmals dran, so lange, bis sie sitzen.</p>
+</div>
+</div></section>
+<section><div class="w">
+<h2>Stockfish-Analyse</h2>
+<p id="ast" class="mut">Stockfish sucht in deinen Partien Fehler und Patzer. Daraus entstehen deine Trainingsstellungen.</p>
+<div class="row">
+<select id="depth" aria-label="Rechentiefe"><option value="9">Schnell (Tiefe 9)</option><option value="11" selected>Normal (Tiefe 11)</option><option value="13">Genau (Tiefe 13)</option></select>
+<select id="cnt" aria-label="Anzahl Partien"><option value="5">5 Partien</option><option value="10">10 Partien</option><option value="25" selected>25 Partien</option><option value="50">50 Partien</option></select>
+<button id="arun" class="p">Neueste analysieren</button><button id="astop" hidden>Stopp</button>
+</div>
+<div class="bar" style="background:var(--zone)"><i id="aprog"></i></div><p id="apl" class="sm mut"></p>
+</div></section>
+</div>
+
+<style>
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}.seg button{border:0;border-radius:0;background:var(--bg)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.path{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 12px}.path button{min-height:36px;padding:0 10px;font-weight:500;font-size:15px}
+.xr{display:grid;grid-template-columns:minmax(0,5.5em) minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;margin-bottom:6px;padding:8px 12px;font-weight:500;background:var(--bg)}
+.xr b{font:700 17px Inter,sans-serif}.tag{font-size:13px;font-weight:600;border-radius:6px;padding:2px 6px;white-space:nowrap}.tg{background:#12a86622;color:var(--good)}.tb{background:#e0312b22;color:var(--bad)}
+.oc{display:grid;gap:10px}.ocard{text-align:left;padding:14px 16px;height:auto;display:block;width:100%;background:var(--bg)}.ocard h3{margin:0 0 4px}.ocard p{margin:0;font-weight:400;font-size:14px;color:var(--mut)}.ocard .pr{display:block;margin-top:8px;font-size:14px;color:var(--co2)}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;border-top:1px solid var(--line);padding:12px 0}.lrow p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.ml{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}.ml button{min-height:36px;padding:0 8px;font:500 15px Inter,sans-serif}.ml button.on{background:var(--co);color:#fff;border-color:var(--co)}.ml button.hid{color:transparent;background:var(--zone)}
+#ostat{font-weight:600;min-height:1.6em;margin:10px 0}#ostat.ok{color:var(--good)}#ostat.no{color:var(--bad)}
+</style>
+<div data-v="eroeffnungen" hidden>
+<section class="z"><div class="w play">
+<div>
+<h2>Eröffnungen</h2>
+<div class="seg" role="group" aria-label="Ansicht"><button data-os="mine" aria-pressed="true">Deine Linien</button><button data-os="learn" aria-pressed="false">Lernen und üben</button></div>
+<div class="brd"><div id="ob"></div></div>
+<p id="ostat" aria-live="polite"></p>
+<div class="row" id="onav" hidden><button id="ofirst" aria-label="Zum Anfang">⏮</button><button id="oprev" aria-label="Zurück">◀</button><button id="onextb" aria-label="Weiter">▶</button></div>
+<div class="row"><button id="oagain" hidden>Nochmals üben</button><button id="onextline" class="p" hidden>Nächste Linie</button></div>
+</div>
+<div>
+<div id="omine">
+<div class="seg" role="group" aria-label="Farbe"><button data-oc="w" aria-pressed="true">Mit Weiss</button><button data-oc="b" aria-pressed="false">Mit Schwarz</button></div>
+<p id="oinfo" class="mut"></p>
+<div class="path" id="opath"></div>
+<div id="onext"></div>
+<p class="note">Grün = Zug aus der Bibliothek. Rot = hier hast du laut Stockfish einen Fehler gemacht. Du kannst auch direkt auf dem Brett ziehen.</p>
+</div>
+<div id="olearn" hidden>
+<div id="olist"></div>
+<div id="oline" hidden>
+<button id="oback">← Alle Eröffnungen</button>
+<h3 id="oname" style="margin-top:14px"></h3><p id="onote" class="mut" style="margin:0"></p>
+<div class="row" style="margin-top:12px"><div class="seg" role="group" aria-label="Modus" style="margin:0"><button data-om="view" aria-pressed="true">Ansehen</button><button data-om="drill" aria-pressed="false">Üben</button></div></div>
+<div class="ml" id="omoves"></div>
+</div>
+</div>
+</div>
+</div></section>
+</div>
+
+<style>
+#imp summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--co2)}
+.ig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin-top:8px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}.card p{margin:4px 0 10px}
+#links a{display:inline-flex;align-items:center;min-height:44px;margin-right:14px;font-weight:600}
+textarea{width:100%;min-height:96px;margin-bottom:8px}#file{width:100%}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:600}
 .S{color:var(--good);font-weight:600}.N{color:var(--bad);font-weight:600}
 #reset.warn{background:var(--bad);color:#fff;border-color:var(--bad)}
 </style>
-<section class="z"><div class="w">
+<div data-v="partien" hidden>
+<section id="imp" class="z"><div class="w">
+<details id="impd"><summary>Partien von Hand importieren</summary>
+<div class="ig">
+<div class="card"><h3>1 · PGN-Datei holen</h3><p class="sm mut">Der Link lädt alle Partien eines Monats als Datei herunter.</p><div id="links"></div><div class="row"><input type="month" id="mon" aria-label="Monat wählen"><a id="monl" href="#">Gewählten Monat holen</a></div></div>
+<div class="card"><h3>2 · Datei laden</h3><p class="sm mut">Mehrere Dateien auf einmal gehen. Doppelte Partien werden übersprungen.</p><input type="file" id="file" accept=".pgn,.txt,application/x-chess-pgn,text/plain" multiple></div>
+<div class="card"><h3>… oder Text einfügen</h3><textarea id="paste" placeholder="[Event &quot;Live Chess&quot;] …" aria-label="PGN-Text"></textarea><button id="pbtn">Einlesen</button></div>
+</div></details>
+</div></section>
+<section><div class="w">
 <h2>Letzte Partien</h2>
 <table class="stack" id="list"><thead><tr><th>Datum</th><th>Gegner</th><th>Ergebnis</th><th>Eröffnung</th><th>Genauigkeit</th><th>Partie</th></tr></thead><tbody id="lb"></tbody></table>
 <p class="note" id="where">Alle Daten bleiben in diesem Browser auf diesem Gerät. Du kannst sie jederzeit neu von Chess.com importieren.</p>
 <button id="reset">Alle Daten löschen</button>
 </div></section>
+</div>
 
 <script src="chess.js"></script>
+<script src="chessground.js"></script>
+<script src="openings.js"></script>
 <script src="firebase-config.js"></script>
-<script>
-{
-const $=i=>document.getElementById(i);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const pct=x=>Math.round(x*100)+' %';
-const TCN={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',daily:'Täglich'};
-const PHN={o:'Eröffnung',m:'Mittelspiel',e:'Endspiel'};
-const GL={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
-const PN={k:'König',q:'Dame',r:'Turm',b:'Läufer',n:'Springer',p:'Bauer'};
-const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const wp=cp=>50+50*(2/(1+Math.exp(-0.00368208*cp))-1);
-let G=[],user=LS.get('sc_user',''),tc='alle',per='all',busy=false,stop=false;
-let TP=[],ti=0,sel=null,shown=false;const solved=new Set(LS.get('sc_solved',[]));
-$('user').value=user;
-
-/* ---------- Speicher (IndexedDB) ---------- */
-let dbp=null;
-function idb(){if(dbp)return dbp;dbp=new Promise(res=>{try{const r=indexedDB.open('schachcoach',1);r.onupgradeneeded=()=>r.result.createObjectStore('games',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return dbp}
-async function loadAll(){const d=await idb();if(!d)return[];return new Promise(res=>{try{const q=d.transaction('games').objectStore('games').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}})}
-async function saveMany(a){const d=await idb();if(!d||!a.length)return;await new Promise(res=>{try{const t=d.transaction('games','readwrite'),s=t.objectStore('games');a.forEach(g=>s.put(g));t.oncomplete=res;t.onerror=res;t.onabort=res}catch(e){res()}})}
-async function clearAll(){const d=await idb();if(!d)return;await new Promise(res=>{try{const t=d.transaction('games','readwrite');t.objectStore('games').clear();t.oncomplete=res;t.onerror=res}catch(e){res()}})}
-
-/* ---------- PGN einlesen ---------- */
-function tcInfo(s){if(!s||s==='-'||s.includes('/'))return{cls:'daily',base:0,inc:0};const[b,i]=s.split('+').map(Number);const base=b||0,inc=i||0,est=base+40*inc;return{cls:est<180?'bullet':est<600?'blitz':'rapid',base,inc}}
-function opening(h){let n='';if(h.ECOUrl){let p=h.ECOUrl.split('/').pop();try{p=decodeURIComponent(p)}catch(e){}n=p.replace(/-\d.*$/,'').replace(/-/g,' ').trim()}if(!n)n=h.Opening||h.ECO||'Unbekannt';const w=n.split(' ');const k=w.findIndex(x=>/^(Defense|Defence|Opening|Game|Gambit|Attack|System|Countergambit)$/.test(x));return{op:n,fam:k>=0?w.slice(0,k+1).join(' '):w.slice(0,2).join(' ')}}
-function splitPgn(t){return t.replace(/\r/g,'').replace(/^\uFEFF/,'').split(/\n\s*\n(?=\s*\[)/).map(s=>s.trim()).filter(s=>s.startsWith('['))}
-function parseGame(s){
-  const h={};s.replace(/^\[(\w+)\s+"(.*)"\]\s*$/gm,(_,k,v)=>{h[k]=v;return''});
-  if(!h.White||!h.Black)return null;
-  const mt=s.replace(/^\[.*\]\s*$/gm,' '),san=[],clk=[];
-  const re=/\{([^}]*)\}|\$\d+|\d+\.(?:\.\.)?|1-0|0-1|1\/2-1\/2|\*|([^\s{}()]+)/g;let m;
-  while((m=re.exec(mt))){if(m[1]!==undefined){const c=m[1].match(/%clk\s+(\d+):(\d+):(\d+(?:\.\d+)?)/);if(c&&san.length)clk[san.length-1]=+c[1]*3600+ +c[2]*60+ +c[3]}else if(m[2])san.push(m[2].replace(/[?!]+$/,''))}
-  const d=(h.UTCDate||h.Date||'').replace(/\./g,'-'),tm=h.UTCTime||h.StartTime||'00:00:00';
-  let t=Date.parse(d+'T'+tm+'Z');if(isNaN(t))t=0;
-  const ti=tcInfo(h.TimeControl),o=opening(h),link=/^https:\/\/(www\.)?chess\.com\//.test(h.Link||'')?h.Link:'';
-  const id=link?link.split('/').filter(Boolean).slice(-2).join('/'):[t,h.White,h.Black,san.length].join('|');
-  return{id,t,cls:ti.cls,base:ti.base,inc:ti.inc,w:h.White,b:h.Black,we:+h.WhiteElo||0,be:+h.BlackElo||0,res:h.Result||'*',term:h.Termination||'',op:o.op,fam:o.fam,link,san:san.join(' '),clk,std:!h.FEN&&(!h.Variant||h.Variant==='Standard')};
-}
-async function importText(txt){
-  const have=new Set(G.map(g=>g.id)),add=[];let tot=0;
-  for(const s of splitPgn(txt)){const g=parseGame(s);if(!g)continue;tot++;if(!have.has(g.id)){have.add(g.id);add.push(g)}}
-  if(add.length){G=G.concat(add).sort((a,b)=>a.t-b.t);await persist(add)}
-  return{add:add.length,tot};
-}
-function guessUser(){const c={};G.forEach(g=>{c[g.w]=(c[g.w]||0)+1;c[g.b]=(c[g.b]||0)+1});let best='',n=0;for(const k in c)if(c[k]>n){n=c[k];best=k}return n>=2||G.length===1?best:''}
-function setUser(u,fromCloud){user=u;LS.set('sc_user',u);$('user').value=u;renderLinks();if(!fromCloud)saveMeta()}
-function afterImport(r){
-  if(!user&&G.length){const g=guessUser();if(g)setUser(g)}
-  const mine=G.filter(g=>col(g)).length;
-  let m=r.tot?`${r.add} neue Partien importiert, ${r.tot-r.add} waren schon da.`:'In diesem Text wurde keine Partie gefunden.';
-  if(r.tot&&user&&!mine)m+=` Keine Partie von «${user}» gefunden. Stimmt der Name oben?`;
-  msg(m);renderAll();
-}
-function msg(t){$('msg').textContent=t}
-
-/* ---------- Direkter Abruf (funktioniert, wenn die Seite ausserhalb von Claude läuft) ---------- */
-async function syncDirect(u){
-  const base='https://api.chess.com/pub/player/'+encodeURIComponent(u.toLowerCase())+'/games/';
-  const r=await fetch(base+'archives');if(!r.ok)throw new Error('http '+r.status);
-  const arc=((await r.json()).archives||[]).filter(x=>typeof x==='string'&&x.startsWith('https://api.chess.com/'));
-  const mine=G.filter(g=>col(g));const lt=mine.length?mine[mine.length-1].t:0;
-  const from=lt?new Date(lt).getUTCFullYear()*12+new Date(lt).getUTCMonth():0;
-  let add=0,tot=0;
-  for(const a of arc){const p=a.split('/');const k=+p[p.length-2]*12+(+p[p.length-1]-1);if(k<from)continue;
-    msg(`Lade ${p[p.length-1]}/${p[p.length-2]} …`);const x=await fetch(a+'/pgn');if(!x.ok)continue;const q=await importText(await x.text());add+=q.add;tot+=q.tot}
-  return{add,tot};
-}
-function apiLink(y,m){return`https://api.chess.com/pub/player/${encodeURIComponent((user||'').toLowerCase())}/games/${y}/${String(m).padStart(2,'0')}/pgn`}
-function renderLinks(){
-  if(!user){$('links').innerHTML='<p class="sm mut">Zuerst oben deinen Namen eingeben.</p>';$('monl').removeAttribute('href');return}
-  const n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-1,1),f=d=>d.toLocaleDateString('de-CH',{month:'long',year:'numeric'});
-  $('links').innerHTML=`<a href="${esc(apiLink(n.getFullYear(),n.getMonth()+1))}">${esc(f(n))}</a><a href="${esc(apiLink(p.getFullYear(),p.getMonth()+1))}">${esc(f(p))}</a>`;
-  const v=$('mon').value||`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;const[y,m]=v.split('-');$('monl').href=apiLink(y,+m);
-}
-
-/* ---------- Auswertung ---------- */
-const col=g=>{const u=(user||'').toLowerCase();return g.w.toLowerCase()===u?'w':g.b.toLowerCase()===u?'b':null};
-const sc=g=>{const c=col(g);if(g.res==='1-0')return c==='w'?1:0;if(g.res==='0-1')return c==='b'?1:0;if(g.res==='1/2-1/2')return .5;return null};
-const myElo=g=>col(g)==='w'?g.we:g.be,opp=g=>col(g)==='w'?g.b:g.w,oppElo=g=>col(g)==='w'?g.be:g.we;
-const avgS=a=>a.length?a.reduce((s,g)=>s+sc(g),0)/a.length:0;
-function lossCat(t){t=t.toLowerCase();return t.includes('checkmate')?'Schachmatt':t.includes('resign')?'Aufgegeben':t.includes('time')?'Zeit abgelaufen':t.includes('abandon')?'Partie verlassen':'Andere'}
-function filtered(){const lim={all:0,365:365,90:90,30:30}[per]||0,now=Date.now();return G.filter(g=>col(g)&&sc(g)!==null&&(tc==='alle'||g.cls===tc)&&(!lim||g.t>=now-lim*864e5))}
-function mainCls(F){if(tc!=='alle')return tc;const c={};F.forEach(g=>c[g.cls]=(c[g.cls]||0)+1);return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]}
-function bars(rows){return rows.map(r=>`<div class="br"><div class="bl"><span>${esc(r.l)}</span><b>${esc(r.t)}</b></div><div class="bt"><i style="width:${Math.max(1.5,Math.min(100,r.v*100)).toFixed(1)}%;background:${r.c||'var(--co)'}"></i></div></div>`).join('')}
-const sCol=s=>s<.45?'var(--bad)':s>.55?'var(--good)':'var(--co)';
-const none=t=>`<p class="mut">${esc(t)}</p>`;
-function phaseStats(A){const p={o:[0,0],m:[0,0],e:[0,0]},z=[0,0];let n=0,e=0,bl=0;A.forEach(g=>{for(const k in p){p[k][0]+=g.an.ph[k][0];p[k][1]+=g.an.ph[k][1]}z[0]+=g.an.zn[0];z[1]+=g.an.zn[1];n+=g.an.n;e+=g.an.mis+g.an.bl;bl+=g.an.bl});return{p,z,n,e,bl}}
-function tilt(F){const a=[...F].sort((x,y)=>x.t-y.t),L=[],W=[];for(let i=1;i<a.length;i++){if(a[i].t-a[i-1].t>3600e3)continue;const s=sc(a[i-1]);if(s===0)L.push(a[i]);else if(s===1)W.push(a[i])}return{L,W}}
-const TOD=[['Morgen (6–12 Uhr)',h=>h>=6&&h<12],['Nachmittag (12–18 Uhr)',h=>h>=12&&h<18],['Abend (18–23 Uhr)',h=>h>=18&&h<23],['Nacht (23–6 Uhr)',h=>h>=23||h<6]];
-
-function renderPills(){
-  const all=G.filter(g=>col(g)),c={};all.forEach(g=>c[g.cls]=(c[g.cls]||0)+1);
-  if(tc!=='alle'&&!c[tc])tc='alle';
-  const o=[['alle','Alle',all.length],...['bullet','blitz','rapid','daily'].filter(k=>c[k]).map(k=>[k,TCN[k],c[k]])];
-  $('tcs').innerHTML=o.map(([k,l,n])=>`<button role="tab" aria-selected="${k===tc}" data-tc="${k}">${l} <span>${n}</span></button>`).join('');
-}
-function renderKpi(F){
-  const n=F.length,w=F.filter(g=>sc(g)===1).length,d=F.filter(g=>sc(g)===.5).length,l=n-w-d;
-  const mc=mainCls(F),E=F.filter(g=>g.cls===mc),cur=E.length?myElo(E[E.length-1]):0,ref=E.find(g=>g.t>=Date.now()-30*864e5),dl=ref&&cur?cur-myElo(ref):null;
-  const A=F.filter(g=>g.an&&g.an.n),acc=A.length?A.reduce((s,g)=>s+g.an.acc,0)/A.length:null;
-  const k=[['Partien',n||'–',n?'in dieser Auswahl':'noch keine importiert'],['Bilanz',n?pct((w+d/2)/n):'–',`${w} ${w===1?'Sieg':'Siege'} · ${d} Remis · ${l} ${l===1?'Niederlage':'Niederlagen'}`],['Elo '+(TCN[mc]||''),cur||'–',dl==null?'':(dl>=0?'+':'')+dl+' in 30 Tagen'],['Genauigkeit',acc==null?'–':Math.round(acc)+' %',A.length?`Schnitt aus ${A.length} analysierten Partien`:'noch nichts analysiert']];
-  $('kpi').innerHTML=k.map(([a,b,c])=>`<div><div class="sm mut">${esc(a)}</div><b>${esc(b)}</b><div class="sm mut">${esc(c)}</div></div>`).join('');
-}
-function insights(F){
-  const out=[],avg=avgS(F);if(F.length<5)return out;
-  const L=F.filter(g=>sc(g)===0),tl=L.filter(g=>lossCat(g.term)==='Zeit abgelaufen').length;
-  if(L.length>=5&&tl/L.length>=.2)out.push({s:tl/L.length*100,k:pct(tl/L.length),h:'deiner Niederlagen gehen auf Zeit',t:`${tl} von ${L.length} Niederlagen verlierst du, weil die Uhr abläuft. Spiel die Eröffnung zügiger und rechne nicht jede ruhige Stellung durch.`});
-  const gr={};F.forEach(g=>{const k=col(g)+'|'+g.fam;(gr[k]=gr[k]||[]).push(g)});
-  let worst=null;for(const k in gr){const a=gr[k];if(a.length<5)continue;const s=avgS(a);if(s<=avg-.1&&(!worst||s<worst.s))worst={k,s,n:a.length}}
-  if(worst){const[c,f]=worst.k.split('|');out.push({s:(avg-worst.s)*220,k:pct(worst.s),h:`${f} mit ${c==='w'?'Weiss':'Schwarz'}`,t:`Nur ${pct(worst.s)} aus ${worst.n} Partien, sonst holst du ${pct(avg)}. Lern die Hauptlinie bis Zug 8 oder wechsle die Eröffnung.`})}
-  const T=tilt(F);if(T.L.length>=8&&T.W.length>=8){const a=avgS(T.L),b=avgS(T.W);if(b-a>=.08)out.push({s:(b-a)*220,k:pct(a),h:'direkt nach einer Niederlage',t:`Nach einem Sieg holst du ${pct(b)}. Nach einer Niederlage lieber kurz Pause machen statt sofort die Revanche zu spielen.`})}
-  let wt=null;TOD.forEach(([l,f])=>{const a=F.filter(g=>f(new Date(g.t).getHours()));if(a.length>=10){const s=avgS(a);if(s<=avg-.08&&(!wt||s<wt.s))wt={l,s,n:a.length}}});
-  if(wt)out.push({s:(avg-wt.s)*200,k:pct(wt.s),h:wt.l,t:`${wt.n} Partien zu dieser Tageszeit, insgesamt holst du ${pct(avg)}. Zu dieser Zeit spielst du schlechter.`});
-  const A=F.filter(g=>g.an);if(A.length>=3){const P=phaseStats(A);const r=k=>P.p[k][0]>=15?P.p[k][1]/P.p[k][0]*100:null;
-    const rs=['o','m','e'].map(k=>[k,r(k)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
-    if(rs.length>=2&&rs[0][1]>=rs[rs.length-1][1]*1.3)out.push({s:40+rs[0][1]*3,k:rs[0][1].toFixed(1),h:`Fehler pro 100 Züge im ${PHN[rs[0][0]]}`,t:rs.map(([k,v])=>`${PHN[k]} ${v.toFixed(1)}`).join(' · ')+'. Übe genau diese Phase, zum Beispiel mit dem Fehler-Training links.'});
-    const zr=P.z[0]>=20?P.z[1]/P.z[0]:null,nr=(P.n-P.z[0])>=20?(P.e-P.z[1])/(P.n-P.z[0]):null;
-    if(zr!=null&&nr&&zr>=nr*1.5)out.push({s:30+zr/nr*10,k:(zr/nr).toFixed(1)+'×',h:'mehr Fehler in Zeitnot',t:`Mit wenig Zeit auf der Uhr machst du ${(zr*100).toFixed(1)} Fehler pro 100 Züge, sonst ${(nr*100).toFixed(1)}. Teil deine Bedenkzeit besser ein.`});
-    const bpg=P.bl/A.length;if(bpg>=.8)out.push({s:25+bpg*15,k:bpg.toFixed(1),h:'Patzer pro Partie',t:'Bevor du ziehst, kurz prüfen: Was greift der Gegner an, und welche Figur steht ungedeckt?'})}
-  return out.sort((a,b)=>b.s-a.s).slice(0,4);
-}
-function renderIns(F){
-  const I=insights(F);
-  $('ins').innerHTML=I.length?I.map(x=>`<div class="ic"><b>${esc(x.k)}</b><div><h3>${esc(x.h)}</h3><p>${esc(x.t)}</p></div></div>`).join(''):none(F.length<5?'Ab fünf Partien zeigt dir der Coach hier deine Schwachstellen.':'Bisher keine klaren Schwachstellen. Analysiere mehr Partien mit Stockfish, dann wird es genauer.');
-}
-function renderPhase(F){
-  const A=F.filter(g=>g.an);if(!A.length){$('phase').innerHTML=none('Noch keine Partie analysiert. Starte oben die Stockfish-Analyse.');return}
-  const P=phaseStats(A),rows=['o','m','e'].map(k=>{const r=P.p[k][0]?P.p[k][1]/P.p[k][0]*100:0;return{l:PHN[k],t:P.p[k][0]?`${r.toFixed(1)} pro 100 Züge`:'–',v:r/12,c:r>=6?'var(--bad)':'var(--co)'}});
-  const zr=P.z[0]?P.z[1]/P.z[0]*100:0,nr=P.n-P.z[0]?(P.e-P.z[1])/(P.n-P.z[0])*100:0;
-  rows.push({l:'In Zeitnot',t:P.z[0]?`${zr.toFixed(1)} pro 100 Züge`:'–',v:zr/12,c:'var(--bad)'},{l:'Mit genug Zeit',t:`${nr.toFixed(1)} pro 100 Züge`,v:nr/12});
-  $('phase').innerHTML=bars(rows)+`<p class="note">Fehler und Patzer aus ${A.length} analysierten Partien (${P.n} eigene Züge). Zeitnot heisst: weniger als 10 % der Bedenkzeit oder unter 15 Sekunden.</p>`;
-}
-function renderLoss(F){
-  const L=F.filter(g=>sc(g)===0);if(!L.length){$('loss').innerHTML=none('Keine Niederlagen in dieser Auswahl.');return}
-  const c={};L.forEach(g=>{const k=lossCat(g.term);c[k]=(c[k]||0)+1});
-  $('loss').innerHTML=bars(Object.keys(c).sort((a,b)=>c[b]-c[a]).map(k=>({l:k,t:`${c[k]} · ${pct(c[k]/L.length)}`,v:c[k]/L.length,c:'var(--bad)'})))+`<p class="note">${L.length} ${L.length===1?'Niederlage':'Niederlagen'} insgesamt.</p>`;
-}
-function renderOpen(F){
-  for(const c of['w','b']){const gr={};F.filter(g=>col(g)===c).forEach(g=>(gr[g.fam]=gr[g.fam]||[]).push(g));
-    const rows=Object.keys(gr).filter(k=>gr[k].length>=2).sort((a,b)=>gr[b].length-gr[a].length).slice(0,7).map(k=>{const s=avgS(gr[k]);return{l:k,t:`${pct(s)} · ${gr[k].length} Partien`,v:s,c:sCol(s)}});
-    $(c==='w'?'opw':'opb').innerHTML=rows.length?bars(rows)+'<p class="note">Balken = Punkteausbeute. Rot unter 45 %, grün über 55 %.</p>':none('Noch zu wenige Partien.')}
-}
-let eloPts=[];
-function renderElo(F){const mc=mainCls(F);$('eloh').textContent='Elo-Verlauf'+(mc?' · '+TCN[mc]:'');eloPts=F.filter(g=>g.cls===mc&&myElo(g)).map(g=>[g.t,myElo(g)]);drawElo()}
-function drawElo(){
-  const s=$('elo'),W=s.clientWidth||600,H=240;s.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  if(eloPts.length<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Zu wenige Partien für einen Verlauf</text>`;return}
-  const xs=eloPts.map(p=>p[0]),ys=eloPts.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs);let lo=Math.min(...ys),hi=Math.max(...ys);const pd=Math.max(10,(hi-lo)*.12);
-  const L=44,R=14,T=14,B=26,X=t=>L+(t-x0)/((x1-x0)||1)*(W-L-R),Y=v=>T+(1-(v-lo+pd)/((hi-lo+2*pd)||1))*(H-T-B);
-  const d=eloPts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(''),lp=eloPts[eloPts.length-1],f=t=>new Date(t).toLocaleDateString('de-CH',{month:'short',year:'2-digit'});
-  s.innerHTML=`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(hi)}" y2="${Y(hi)}"/><line class="gl" x1="${L}" x2="${W-R}" y1="${Y(lo)}" y2="${Y(lo)}"/><text x="${L-6}" y="${Y(hi)+4}" text-anchor="end">${hi}</text><text x="${L-6}" y="${Y(lo)+4}" text-anchor="end">${lo}</text><text x="${L}" y="${H-6}">${esc(f(x0))}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${esc(f(x1))}</text><path class="ln" d="${d}"/><circle class="dot" r="4.5" cx="${X(lp[0])}" cy="${Y(lp[1])}"/><text class="lv" x="${X(lp[0])-8}" y="${Y(lp[1])-9}" text-anchor="end">${lp[1]}</text>`;
-}
-function renderTod(F){
-  if(F.length<5){$('tod').innerHTML=none('Noch zu wenige Partien.');return}
-  const rows=TOD.map(([l,f])=>{const a=F.filter(g=>f(new Date(g.t).getHours()));const s=avgS(a);return{l,t:a.length?`${pct(s)} · ${a.length} Partien`:'–',v:a.length?s:0,c:sCol(s)}});
-  const T=tilt(F);if(T.W.length)rows.push({l:'Direkt nach einem Sieg',t:`${pct(avgS(T.W))} · ${T.W.length} Partien`,v:avgS(T.W),c:sCol(avgS(T.W))});
-  if(T.L.length)rows.push({l:'Direkt nach einer Niederlage',t:`${pct(avgS(T.L))} · ${T.L.length} Partien`,v:avgS(T.L),c:sCol(avgS(T.L))});
-  $('tod').innerHTML=bars(rows)+'<p class="note">Punkteausbeute nach Uhrzeit (deine Ortszeit). «Direkt danach» heisst: die nächste Partie innerhalb einer Stunde.</p>';
-}
-function renderList(F){
-  const a=[...F].reverse().slice(0,40);
-  $('lb').innerHTML=a.length?a.map(g=>{const s=sc(g),r=s===1?'<span class="S">Sieg</span>':s===0?'<span class="N">Niederlage</span>':'Remis';
-    return`<tr><td>${esc(new Date(g.t).toLocaleDateString('de-CH'))} <span class="mut sm">${esc(TCN[g.cls])}</span></td><td>${col(g)==='w'?'⚪':'⚫'} ${esc(opp(g))} <span class="mut sm">${esc(oppElo(g)||'')}</span></td><td>${r}</td><td>${esc(g.op)}</td><td>${g.an?Math.round(g.an.acc)+' % · '+g.an.bl+' Patzer':'–'}</td><td>${g.link?`<a href="${esc(g.link)}">Auf Chess.com</a>`:''}</td></tr>`}).join(''):`<tr><td colspan="6" class="mut">Noch keine Partien.</td></tr>`;
-}
-function renderAStat(F){const s=F.filter(g=>g.std&&g.san),a=s.filter(g=>g.an).length;if(!busy)$('ast').textContent=s.length?`${a} von ${s.length} Partien dieser Auswahl sind analysiert. Stockfish läuft direkt auf deinem Gerät, eine Partie dauert etwa 10 bis 40 Sekunden.`:'Sobald Partien importiert sind, kann Stockfish sie hier analysieren.'}
-
-/* ---------- Training ---------- */
-function buildPool(F){const u=[],d=[];F.filter(g=>g.an).sort((a,b)=>b.t-a.t).forEach(g=>g.an.err.forEach(e=>(solved.has(g.id+':'+e.p)?d:u).push({g,e})));TP=u.concat(d);ti=0;sel=null;shown=false}
-function pieceAt(fen,sq){const r=fen.split(' ')[0].split('/')[8-+sq[1]];let f=0;for(const ch of r){if(/\d/.test(ch))f+=+ch;else{if('abcdefgh'[f]===sq[0])return ch;f++}}return null}
-function drawBoard(fen,o,mk){
-  const rows=fen.split(' ')[0].split('/'),gd=[];rows.forEach((r,ri)=>{let f=0;for(const ch of r){if(/\d/.test(ch))f+=+ch;else{gd[ri*8+f]=ch;f++}}});
-  let h='';for(let i=0;i<64;i++){const r=o==='w'?i>>3:7-(i>>3),f=o==='w'?i&7:7-(i&7),sq='abcdefgh'[f]+(8-r),p=gd[r*8+f],m=mk[sq]||'';
-    h+=`<button class="sq ${(r+f)%2?'d':'l'} ${m}" data-sq="${sq}" aria-label="${sq}${p?' '+(p===p.toUpperCase()?'weisser ':'schwarzer ')+PN[p.toLowerCase()]:''}">${p?`<span class="pc ${p===p.toUpperCase()?'pw':'pb'}">${GL[p.toLowerCase()]}\uFE0E</span>`:''}${(o==='w'?f===0:f===7)?`<i class="cr">${8-r}</i>`:''}${(o==='w'?r===7:r===0)?`<i class="cf">${'abcdefgh'[f]}</i>`:''}</button>`}
-  $('board').innerHTML=h;
-}
-function curMarks(){if(!TP.length)return{};const e=TP[ti].e,m={};if(shown){m[e.mu.slice(0,2)]='bad';m[e.mu.slice(2,4)]='bad';if(e.bu){m[e.bu.slice(0,2)]='good';m[e.bu.slice(2,4)]='good'}}else if(sel)m[sel]='sel';return m}
-function renderTrain(){
-  const done=TP.filter(x=>solved.has(x.g.id+':'+x.e.p)).length;
-  if(!TP.length){drawBoard(START,'w',{});$('tq').textContent=G.length?'Analysiere unten ein paar Partien mit Stockfish. Danach erscheinen hier deine Fehler zum Nachüben.':'Importiere zuerst deine Partien.';$('tres').textContent='';$('tres').className='';$('tcnt').textContent='';$('tsol').disabled=$('tnext').disabled=true;return}
-  $('tsol').disabled=$('tnext').disabled=false;
-  const{g,e}=TP[ti],c=e.fen.split(' ')[1];drawBoard(e.fen,c,curMarks());
-  $('tq').textContent=`Gegen ${opp(g)} (${oppElo(g)||'?'}) · ${new Date(g.t).toLocaleDateString('de-CH')} · Zug ${Math.floor(e.p/2)+1} · ${PHN[e.ph]}${e.z?' · Zeitnot':''}`;
-  if(!shown){$('tres').className='';$('tres').textContent=`Hier hast du einen ${e.c===3?'Patzer':'Fehler'} gespielt. ${c==='w'?'Weiss':'Schwarz'} am Zug: Finde den besten Zug, tippe zuerst die Figur und dann das Zielfeld an.`}
-  $('tcnt').textContent=`Stellung ${ti+1} von ${TP.length} · ${done} gelöst`;
-}
-function reveal(ok){
-  const{g,e}=TP[ti];shown=true;sel=null;
-  const t=`Gespielt: ${e.san} (Gewinnchance ${e.wB} % → ${e.wA} %). Stockfish: ${e.best||'–'}.`;
-  if(ok){solved.add(g.id+':'+e.p);LS.set('sc_solved',[...solved].slice(-3000));saveMeta();$('tres').className='ok';$('tres').textContent='Richtig! '+t}else{$('tres').className='';$('tres').textContent=t}
-  drawBoard(e.fen,e.fen.split(' ')[1],curMarks());renderTrainCount();
-}
-function renderTrainCount(){if(TP.length)$('tcnt').textContent=`Stellung ${ti+1} von ${TP.length} · ${TP.filter(x=>solved.has(x.g.id+':'+x.e.p)).length} gelöst`}
-$('board').addEventListener('click',ev=>{
-  const b=ev.target.closest('.sq');if(!b||!TP.length||shown)return;
-  const e=TP[ti].e,sq=b.dataset.sq,turn=e.fen.split(' ')[1],p=pieceAt(e.fen,sq),own=p&&(p===p.toUpperCase())===(turn==='w');
-  if(!sel||own){sel=own&&sq!==sel?sq:null;drawBoard(e.fen,turn,curMarks());return}
-  const mv=sel+sq;sel=null;
-  if(e.bu&&e.bu.slice(0,4)===mv){reveal(true);return}
-  let legal=null;try{legal=new Chess(e.fen).move({from:mv.slice(0,2),to:mv.slice(2,4),promotion:'q'})}catch(x){}
-  $('tres').className='no';$('tres').textContent=!legal?'Dieser Zug ist nicht erlaubt.':mv===e.mu?`${legal.san} hast du in der Partie gespielt, genau das war der Fehler. Versuch es nochmal.`:`${legal.san} ist nicht der Zug von Stockfish. Versuch es nochmal oder zeig die Lösung.`;
-  drawBoard(e.fen,turn,curMarks());
-});
-$('tsol').addEventListener('click',()=>{if(TP.length&&!shown)reveal(false)});
-$('tnext').addEventListener('click',()=>{if(!TP.length)return;ti=(ti+1)%TP.length;sel=null;shown=false;renderTrain()});
-
-/* ---------- Abruf von Chess.com ---------- */
-let syncing=false;
-async function autoSync(manual){
-  if(syncing)return;if(!user){if(manual)msg('Bitte zuerst deinen Chess.com-Namen eingeben.');return}
-  syncing=true;if(manual)msg('Suche neue Partien …');
-  try{const r=await syncDirect(user);msg(r.add?`${r.add} neue Partien geladen.`:'Alles aktuell, keine neuen Partien.');if(r.add)renderAll(busy||TP.length>0&&!manual)}
-  catch(err){if(manual){$('impd').open=true;msg('Chess.com konnte nicht direkt abgerufen werden (in Claude ist das gesperrt, sonst bitte Internet prüfen). Hol die Datei in Schritt 1 und lade sie in Schritt 2.');$('imp').scrollIntoView({block:'start'})}}
-  finally{syncing=false}
-}
-
-/* ---------- Speichern lokal + Cloud ---------- */
-async function persist(a){const t=Date.now();a.forEach(g=>{g.up=t;g.dirty=1});await saveMany(a);if(UID)await pushList(a)}
-async function pushList(a){try{await cloudPush(a);a.forEach(g=>g.dirty=0);await saveMany(a);setCloud()}catch(e){setCloud('Speichern in der Cloud fehlgeschlagen ('+(e.code||e.message)+')')}}
-
-/* ---------- Cloud (Firebase, optional) ---------- */
-const CFG=window.FIREBASE_CONFIG,HAS_CLOUD=!!(CFG&&CFG.apiKey&&!/^DEIN/.test(CFG.apiKey));
-let FB=null,UID=null,pulling=false;
-const docId=id=>String(id).replace(/[\/.#$\[\]]/g,'_');
-function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-async function cloudInit(){
-  if(!HAS_CLOUD)return;setCloud();
-  try{if(!window.firebase){const b='https://www.gstatic.com/firebasejs/10.12.2/';await loadScript(b+'firebase-app-compat.js');await loadScript(b+'firebase-auth-compat.js');await loadScript(b+'firebase-firestore-compat.js')}
-    firebase.initializeApp(CFG);FB={auth:firebase.auth(),db:firebase.firestore()};
-    $('where').textContent='Deine Daten liegen auf diesem Gerät und, wenn du angemeldet bist, in deiner Firebase-Datenbank. So siehst du auf Handy und PC dasselbe.';
-    FB.auth.onAuthStateChanged(u=>{UID=u?u.uid:null;setCloud();if(u)cloudPull(true)});
-  }catch(e){FB=null;setCloud('Firebase konnte nicht geladen werden. Die App läuft trotzdem lokal.')}
-}
-const gcol=()=>FB.db.collection('schach').doc(UID).collection('games');
-const metaRef=()=>FB.db.collection('schach').doc(UID);
-async function cloudPush(a){
-  if(!FB||!UID||!a.length)return;const ts=firebase.firestore.FieldValue.serverTimestamp();
-  for(let i=0;i<a.length;i+=400){const b=FB.db.batch();a.slice(i,i+400).forEach(g=>{const o=JSON.parse(JSON.stringify(g));delete o.dirty;o.su=ts;b.set(gcol().doc(docId(g.id)),o)});await b.commit()}
-}
-async function saveMeta(){if(!FB||!UID)return;try{await metaRef().set({name:user||'',solved:[...solved].slice(-3000)},{merge:true})}catch(e){}}
-async function cloudPull(first){
-  if(!FB||!UID||pulling)return;pulling=true;setCloud('Synchronisiere …');
-  try{
-    const m=await metaRef().get();
-    if(m.exists){const d=m.data()||{};if(d.name&&!user)setUser(d.name,true);(d.solved||[]).forEach(x=>solved.add(x));LS.set('sc_solved',[...solved].slice(-3000))}
-    const key='sc_sync_'+UID,since=LS.get(key,0);
-    const snap=await gcol().where('su','>',firebase.firestore.Timestamp.fromMillis(since)).get();
-    let mx=since;const rem=[];
-    snap.forEach(d=>{const r=d.data();const su=r.su&&r.su.toMillis?r.su.toMillis():0;mx=Math.max(mx,su);r.su=su;r.dirty=0;rem.push(r)});
-    const by=new Map(G.map(g=>[g.id,g])),ch=[];
-    rem.forEach(r=>{const l=by.get(r.id);if(!l||!(l.dirty===1&&(l.up||0)>=(r.up||0))){by.set(r.id,r);ch.push(r)}});
-    if(ch.length)G=[...by.values()].sort((a,b)=>a.t-b.t);
-    if(ch.length)await saveMany(ch);
-    LS.set(key,mx);
-    const dirty=G.filter(g=>g.dirty!==0);
-    if(dirty.length){dirty.forEach(g=>{if(!g.up)g.up=Date.now()});await cloudPush(dirty);dirty.forEach(g=>g.dirty=0);await saveMany(dirty)}
-    await saveMeta();setCloud();
-    if(ch.length||first){if(G.length)$('impd').open=false;msg(`${G.filter(g=>col(g)).length} Partien gespeichert${ch.length?`, ${ch.length} aus der Cloud übernommen`:''}.`);renderAll(busy)}
-  }catch(e){setCloud('Synchronisieren fehlgeschlagen ('+(e.code||e.message)+')')}
-  finally{pulling=false}
-}
-async function cloudWipe(){
-  if(!FB||!UID)return;try{const s=await gcol().get(),d=s.docs;for(let i=0;i<d.length;i+=400){const b=FB.db.batch();d.slice(i,i+400).forEach(x=>b.delete(x.ref));await b.commit()}await metaRef().delete();LS.set('sc_sync_'+UID,0)}catch(e){setCloud('Löschen in der Cloud fehlgeschlagen ('+(e.code||e.message)+')')}
-}
-function setCloud(info){
-  const c=$('cloud');if(!HAS_CLOUD){c.innerHTML='';return}
-  if(!FB){c.innerHTML=`<span class="mut">${esc(info||'Cloud wird geladen …')}</span>`;return}
-  if(!UID){c.innerHTML=`<button class="p" data-a="in">Mit Google anmelden</button><span class="mut">damit Handy und PC dieselben Partien und Analysen haben</span>${info?`<span class="mut">${esc(info)}</span>`:''}`;return}
-  const u=FB.auth.currentUser||{};c.innerHTML=`<span>☁︎ ${esc(info||'Synchronisiert')} · ${esc(u.email||u.displayName||'')}</span><button data-a="out">Abmelden</button>`;
-}
-$('cloud').addEventListener('click',async e=>{
-  const a=e.target.closest('[data-a]');if(!a||!FB)return;
-  if(a.dataset.a==='out'){await FB.auth.signOut();return}
-  const p=new firebase.auth.GoogleAuthProvider();
-  try{await FB.auth.signInWithPopup(p)}catch(x){const c=x.code||'';
-    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){try{await FB.auth.signInWithRedirect(p)}catch(y){setCloud('Anmeldung fehlgeschlagen ('+(y.code||y.message)+')')}}
-    else if(c==='auth/unauthorized-domain')setCloud('Diese Adresse ist in Firebase noch nicht freigegeben (siehe Anleitung, Schritt 2).');
-    else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')setCloud('Anmeldung fehlgeschlagen ('+(c||x.message)+')')}
-});
-
-/* ---------- Stockfish ---------- */
-let SF=null,pend=null,last=null,lastCmd=null;
-let useW=(()=>{try{return typeof WebAssembly==='object'&&WebAssembly.validate(Uint8Array.of(0,97,115,109,1,0,0,0))}catch(e){return false}})();
-function eng(){if(SF)return SF;
-  if(useW){try{SF=new Worker('stockfish.wasm.js')}catch(e){useW=false}}
-  if(!SF)SF=new Worker('stockfish.js');
-  SF.onerror=()=>{if(!useW)return;useW=false;try{SF.terminate()}catch(e){}SF=null;if(pend&&lastCmd){const w=eng();lastCmd.forEach(c=>w.postMessage(c))}};SF.onmessage=ev=>{const l=String(ev.data);if(l.startsWith('info')&&l.includes(' score ')){const m=l.match(/score (cp|mate) (-?\d+)/);if(m)last={t:m[1],v:+m[2]}}else if(l.startsWith('bestmove')&&pend){const r=pend;pend=null;r({s:last,best:l.split(' ')[1]})}};['uci','setoption name Hash value 16','isready','ucinewgame'].forEach(c=>SF.postMessage(c));return SF}
-function engEval(fen,d){return new Promise(r=>{pend=r;last=null;lastCmd=['position fen '+fen,'go depth '+d];const w=eng();lastCmd.forEach(c=>w.postMessage(c))})}
-function phase(fen){const[pos,,,,,fm]=fen.split(' ');let n=0;for(const ch of pos){const v={q:9,r:5,b:3,n:3}[ch.toLowerCase()];if(v)n+=v}return n<=20?'e':+fm<=10?'o':'m'}
-function uciSan(fen,u){try{const m=new Chess(fen).move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});return m?m.san:u}catch(e){return u}}
-async function analyzeGame(g,d,cb){
-  const c=col(g),ch=new Chess(),fens=[ch.fen()],mv=[];
-  for(const s of g.san.split(' ')){const m=ch.move(s,{sloppy:true});if(!m)break;mv.push(m);fens.push(ch.fen())}
-  const W=[],B=[];
-  for(let i=0;i<fens.length;i++){
-    if(stop)return null;cb(i,fens.length);const p=new Chess(fens[i]);
-    if(p.in_checkmate()){W[i]=p.turn()==='w'?0:100;continue}
-    if(p.in_stalemate()||p.insufficient_material()){W[i]=50;continue}
-    const r=await engEval(fens[i],d);let s=0;if(r.s)s=r.s.t==='mate'?(r.s.v>0?1e4-r.s.v:-1e4-r.s.v):r.s.v;
-    if(p.turn()==='b')s=-s;W[i]=s>=9e3?100:s<=-9e3?0:wp(Math.max(-1e3,Math.min(1e3,s)));B[i]=r.best;
-  }
-  const ph={o:[0,0],m:[0,0],e:[0,0]},zn=[0,0],err=[];let n=0,as=0,inc=0,mis=0,bl=0;
-  for(let i=0;i<mv.length;i++){
-    if(mv[i].color!==c)continue;
-    const wB=c==='w'?W[i]:100-W[i],wA=c==='w'?W[i+1]:100-W[i+1],u=mv[i].from+mv[i].to+(mv[i].promotion||'');
-    let loss=Math.max(0,wB-wA);if(B[i]&&B[i].slice(0,4)===u.slice(0,4))loss=0;
-    n++;as+=Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*loss)-3.1669));
-    const q=phase(fens[i]);ph[q][0]++;
-    const bf=i>=2?g.clk[i-2]:g.base,z=g.cls!=='daily'&&bf!=null&&bf<Math.max(15,g.base*.1);if(z)zn[0]++;
-    const cl=loss>=30?3:loss>=20?2:loss>=10?1:0;
-    if(cl===1)inc++;
-    if(cl>=2){cl===3?bl++:mis++;ph[q][1]++;if(z)zn[1]++;err.push({p:i,san:mv[i].san,mu:u,bu:B[i]||'',best:B[i]?uciSan(fens[i],B[i]):'',fen:fens[i],wB:Math.round(wB),wA:Math.round(wA),c:cl,ph:q,z})}
-  }
-  return{d,acc:n?as/n:0,n,inc,mis,bl,ph,zn,err};
-}
-async function analyze(){
-  if(busy)return;if(!user){msg('Bitte zuerst deinen Chess.com-Namen eingeben.');return}
-  const d=+$('depth').value,N=+$('cnt').value,todo=filtered().filter(g=>g.std&&g.san&&!g.an).sort((a,b)=>b.t-a.t).slice(0,N);
-  if(!todo.length){$('apl').textContent='Alle Partien in dieser Auswahl sind schon analysiert.';return}
-  try{eng()}catch(e){$('apl').textContent='Stockfish konnte in diesem Browser nicht starten.';return}
-  busy=true;stop=false;$('arun').hidden=true;$('astop').hidden=false;$('ast').textContent=`Analysiere ${todo.length} Partien … Du kannst währenddessen weiter üben.`;
-  for(let k=0;k<todo.length&&!stop;k++){const g=todo[k];
-    const an=await analyzeGame(g,d,(i,n)=>{$('aprog').style.width=((k+i/n)/todo.length*100).toFixed(1)+'%';$('apl').textContent=`Partie ${k+1} von ${todo.length} gegen ${opp(g)} · Stellung ${i+1} von ${n}`});
-    if(an){g.an=an;await persist([g]);renderAll(TP.length>0)}}
-  busy=false;$('arun').hidden=false;$('astop').hidden=true;$('apl').textContent=stop?'Gestoppt. Was schon analysiert ist, bleibt gespeichert.':'Fertig. Neue Fehler sind im Training.';if(!stop)$('aprog').style.width='100%';
-  const keep=TP.length>0;renderAll(keep);if(keep){const F=filtered(),old=TP[ti];buildPool(F);const j=old?TP.findIndex(x=>x.g.id===old.g.id&&x.e.p===old.e.p):-1;if(j>=0)ti=j;renderTrain()}
-}
-$('arun').addEventListener('click',analyze);
-$('astop').addEventListener('click',()=>{stop=true;try{SF&&SF.postMessage('stop')}catch(e){}});
-
-/* ---------- Alles zeichnen ---------- */
-function renderAll(keep){
-  renderPills();const F=filtered();renderKpi(F);renderIns(F);renderPhase(F);renderLoss(F);renderOpen(F);renderElo(F);renderTod(F);renderList(F);renderAStat(F);
-  if(keep)renderTrainCount();else{buildPool(F);renderTrain()}
-}
-$('tcs').addEventListener('click',e=>{const b=e.target.closest('[data-tc]');if(b){tc=b.dataset.tc;renderAll()}});
-$('per').addEventListener('change',()=>{per=$('per').value;renderAll()});
-$('mon').addEventListener('input',renderLinks);
-$('uf').addEventListener('submit',async e=>{
-  e.preventDefault();const u=$('user').value.trim();if(!u){msg('Bitte zuerst deinen Chess.com-Namen eingeben.');$('user').focus();return}
-  if(u!==user){setUser(u);renderAll()}
-  await autoSync(true);
-});
-$('file').addEventListener('change',async e=>{const fs=[...e.target.files];if(!fs.length)return;let r={add:0,tot:0};for(const f of fs){const q=await importText(await f.text());r.add+=q.add;r.tot+=q.tot}e.target.value='';afterImport(r)});
-$('pbtn').addEventListener('click',async()=>{const t=$('paste').value;if(!t.trim())return;const r=await importText(t);$('paste').value='';afterImport(r)});
-let rs=0;$('reset').addEventListener('click',async()=>{if(!rs){rs=1;$('reset').classList.add('warn');$('reset').textContent='Wirklich alles löschen? Nochmal tippen';setTimeout(()=>{rs=0;$('reset').classList.remove('warn');$('reset').textContent='Alle Daten löschen'},5000);return}
-  rs=0;await cloudWipe();await clearAll();G=[];solved.clear();LS.set('sc_solved',[]);$('reset').classList.remove('warn');$('reset').textContent='Alle Daten löschen';msg(UID?'Alle Partien gelöscht, auf diesem Gerät und in der Cloud.':'Alle Partien auf diesem Gerät gelöscht.');renderAll()});
-addEventListener('claude:export',e=>e.detail.setRows('#list',filtered().reverse().map(g=>({Datum:new Date(g.t).toLocaleDateString('de-CH'),Zeitkontrolle:TCN[g.cls],Farbe:col(g)==='w'?'Weiss':'Schwarz',Gegner:opp(g),'Elo Gegner':oppElo(g),Ergebnis:sc(g)===1?'Sieg':sc(g)===0?'Niederlage':'Remis',Eröffnung:g.op,Genauigkeit:g.an?Math.round(g.an.acc)+' %':'',Patzer:g.an?g.an.bl:'',Link:g.link}))));
-const ro=new ResizeObserver(drawElo);ro.observe($('elo'));
-
-renderLinks();drawBoard(START,'w',{});
-loadAll().then(a=>{G=a.sort((x,y)=>x.t-y.t);$('impd').open=!G.length;if(G.length)msg(`${G.filter(g=>col(g)).length} Partien gespeichert.`);renderAll();cloudInit();autoSync(false)});
-let lastVis=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||Date.now()-lastVis<120e3)return;lastVis=Date.now();autoSync(false);cloudPull()});
-}
-</script>
+<script src="app.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Schach-Coach
 
-Deine Chess.com-Partien auf dem Handy: Beim Öffnen holt die App deine neuen Partien automatisch. Stockfish sucht deine Fehler, und im Fehler-Training übst du genau diese Stellungen nochmals.
+Deine Chess.com-Partien auf dem Handy: Beim Öffnen holt die App deine neuen Partien automatisch. Stockfish sucht deine Fehler, im Training übst du genau diese Stellungen nochmals, und bei den Eröffnungen lernst du Linien und siehst, wo du von der Theorie abweichst.
 Mit Firebase siehst du auf Handy und PC dieselben Partien, Analysen und denselben Trainingsfortschritt.
 
 ## 1. Firebase einrichten (ca. 5 Minuten)
@@ -36,19 +36,33 @@ Link in Chrome öffnen → Menü (⋮) → *Zum Startbildschirm hinzufügen* bzw
 Beim ersten Start:
 1. Chess.com-Namen eintragen → *Aktualisieren*. Die App lädt alle Monate, beim ersten Mal kann das etwas dauern.
 2. *Mit Google anmelden* (einmal pro Gerät).
-3. Unten bei *Stockfish-Analyse* die neuesten Partien analysieren lassen. Danach füllen sich das Fehler-Training und «Deine Baustellen».
+3. Im Reiter *Training* unten bei *Stockfish-Analyse* die neuesten Partien analysieren lassen. Danach füllen sich das Fehler-Training und «Deine Baustellen».
 
 Später holt die App beim Öffnen automatisch neue Partien. Mit *Aktualisieren* geht es jederzeit auch von Hand.
+
+## Was die App kann
+
+- **Übersicht:** Bilanz, Elo-Verlauf, deine grössten Baustellen, Fehler nach Spielphase, wie du verlierst, Tageszeit und Tilt.
+- **Training:** Stockfish analysiert deine Partien. Jeder Fehler wird zu einer Trainingsstellung, die du auf dem Brett löst. Richtig gelöste Stellungen kommen nach 1, 3, 7, 16 und 35 Tagen wieder, falsche noch am selben Tag. Nach der Lösung siehst du, was der Gegner auf deinen Zug gespielt hätte und was besser war. Du kannst die Stellung auch gegen Stockfish weiterspielen.
+- **Eröffnungen:** «Deine Linien» zeigt Zug für Zug, was du in deinen Partien spielst, wie viele Punkte du damit holst, wo du von der Theorie abweichst und wo du Fehler machst. Bei «Lernen und üben» lernst du Linien aus der Bibliothek, zuerst ansehen, dann aus dem Kopf nachspielen.
+- **Partien:** Liste deiner Partien und Import von Hand.
 
 ## Dateien
 
 | Datei | Zweck |
 |---|---|
-| `index.html` | die App |
-| `firebase-config.js` | deine Firebase-Werte (ausfüllen) |
-| `firestore.rules` | Datenbank-Regeln (Block in Firebase ergänzen) |
+| `index.html` | die Seite |
+| `app.js` | die App-Logik |
+| `openings.js` | Eröffnungs-Bibliothek (Linien kannst du hier selbst ergänzen) |
+| `board.css`, `chessground.js` | Schachbrett (chessground von lichess.org, GPL-3.0; Figuren cburnett, GPLv2+) |
+| `firebase-config.js` | deine Firebase-Werte |
+| `firestore.rules` | Datenbank-Regeln |
 | `chess.js` | Schachregeln (BSD-Lizenz) |
 | `stockfish.wasm.js`, `stockfish.wasm`, `stockfish.js` | Stockfish 10 von Niklas Fiekas (GPL-3.0, siehe `STOCKFISH-LICENSE.txt`) |
 | `manifest.webmanifest`, `icon-*.png` | App-Symbol für den Startbildschirm |
+
+## Update hochladen
+
+Bei einer neuen Version im Repo auf *Add file* → *Upload files* klicken und alle Dateien hineinziehen. Gleichnamige Dateien werden ersetzt. Deine Partien und Trainingsstände bleiben erhalten.
 
 Kosten: Der kostenlose Firebase-Plan (Spark) reicht locker. Die App lädt bei jedem Start nur Partien, die sich seit dem letzten Mal geändert haben.
