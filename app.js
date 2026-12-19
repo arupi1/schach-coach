@@ -62,24 +62,37 @@ function afterImport(r){
 function msg(t){$('msg').textContent=t}
 
 /* ---------- Abruf von Chess.com ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function getText(url){for(let k=0;k<2;k++){try{const r=await fetch(url);if(r.ok)return await r.text();if(r.status===404)return'';throw new Error('http '+r.status)}catch(e){if(k)throw e;await sleep(3000)}}}
 async function syncDirect(u){
   const base='https://api.chess.com/pub/player/'+encodeURIComponent(u.toLowerCase())+'/games/';
-  const r=await fetch(base+'archives');if(!r.ok)throw new Error('http '+r.status);
-  const arc=((await r.json()).archives||[]).filter(x=>typeof x==='string'&&x.startsWith('https://api.chess.com/'));
-  const mine=G.filter(g=>col(g));const lt=mine.length?mine[mine.length-1].t:0;
-  const from=lt?new Date(lt).getUTCFullYear()*12+new Date(lt).getUTCMonth():0;
+  const mine=G.filter(g=>col(g));let months=[];
+  if(mine.length){
+    const a=new Date(mine[mine.length-1].t),n=new Date();
+    for(let y=a.getUTCFullYear(),m=a.getUTCMonth();y*12+m<=n.getUTCFullYear()*12+n.getUTCMonth();m++){if(m>11){m=0;y++}months.push(base+y+'/'+String(m+1).padStart(2,'0'))}
+  }else{
+    const t=await getText(base+'archives');let j={};try{j=JSON.parse(t||'{}')}catch(e){}
+    months=(j.archives||[]).filter(x=>typeof x==='string'&&x.startsWith('https://api.chess.com/'));
+  }
   let add=0,tot=0;
-  for(const a of arc){const p=a.split('/');const k=+p[p.length-2]*12+(+p[p.length-1]-1);if(k<from)continue;
-    msg(`Lade ${p[p.length-1]}/${p[p.length-2]} …`);const x=await fetch(a+'/pgn');if(!x.ok)continue;const q=await importText(await x.text());add+=q.add;tot+=q.tot}
+  for(let i=0;i<months.length;i++){const p=months[i].split('/');
+    if(months.length>2)msg(`Lade Monat ${i+1} von ${months.length} (${p[p.length-1]}/${p[p.length-2]}) …`);
+    const q=await importText(await getText(months[i]+'/pgn'));add+=q.add;tot+=q.tot;
+    if(months.length>2&&i<months.length-1)await sleep(1200)}
+  LS.set('sc_lastsync',Date.now());
   return{add,tot};
 }
 let syncing=false;
+const inClaude=/claude/i.test(location.hostname);
 async function autoSync(manual){
   if(syncing)return;if(!user){if(manual)msg('Bitte zuerst deinen Chess.com-Namen eingeben.');return}
-  syncing=true;if(manual)msg('Suche neue Partien …');
-  try{const r=await syncDirect(user);msg(r.add?`${r.add} neue Partien geladen.`:'Alles aktuell, keine neuen Partien.');if(r.add)renderAll(true)}
-  catch(err){if(manual){go('partien');$('impd').open=true;msg('Chess.com konnte nicht direkt abgerufen werden (in Claude ist das gesperrt, sonst bitte Internet prüfen). Hol die Datei in Schritt 1 und lade sie in Schritt 2.')}}
-  finally{syncing=false}
+  if(!manual&&Date.now()-LS.get('sc_lastsync',0)<10*60e3)return;
+  syncing=true;if(manual)msg('Suche neue Partien …');let r=null,err=null;
+  try{r=await syncDirect(user)}catch(e){err=e}finally{syncing=false}
+  if(r){msg(r.add?`${r.add} neue Partien geladen.`:'Alles aktuell, keine neuen Partien.');if(r.add)renderAll(true);return}
+  if(!manual)return;
+  if(inClaude){go('partien');$('impd').open=true;msg('Innerhalb von Claude darf die Seite Chess.com nicht direkt abrufen. Hol die Datei in Schritt 1 und lade sie in Schritt 2.')}
+  else msg('Chess.com lässt gerade keine Abrufe zu. Das passiert nach vielen Anfragen kurz hintereinander. Deine Partien sind gespeichert, versuch es in 10 bis 15 Minuten nochmals.');
 }
 function apiLink(y,m){return`https://api.chess.com/pub/player/${encodeURIComponent((user||'').toLowerCase())}/games/${y}/${String(m).padStart(2,'0')}/pgn`}
 function renderLinks(){
