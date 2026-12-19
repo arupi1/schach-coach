@@ -8,7 +8,7 @@ Mit Firebase siehst du auf Handy und PC dieselben Partien, Analysen und denselbe
 Du kannst dein Firebase-Projekt von der Padel-Liga weiterverwenden oder ein neues anlegen.
 
 1. **Google-Anmeldung einschalten:** Firebase-Konsole → *Authentication* → *Sign-in method* → *Google* → aktivieren → speichern.
-2. **GitHub-Adresse freigeben:** *Authentication* → *Settings* → *Authorized domains* → *Add domain* → `DEINNAME.github.io` (ohne https und ohne /schach-coach).
+2. **GitHub-Adresse freigeben:** *Authentication* → *Settings* → *Authorized domains* → *Add domain* → `[DEINNAME.github.io](https://arupi1.github.io/schach-coach/)` (ohne https und ohne /schach-coach).
 3. **Datenbank-Regeln ergänzen:** *Firestore Database* → *Rules*.
    Füge den Block aus `firestore.rules` **zusätzlich** in deine bestehenden Regeln ein, also innerhalb von `match /databases/{database}/documents { … }`:
    ```
